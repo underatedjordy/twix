@@ -1,6 +1,9 @@
 // Strings: [english, arabic]. {name} placeholders.
 const S = {
   noPerm: ['You do not have permission to use this command.', 'ليس لديك صلاحية لاستخدام هذا الأمر.'],
+  wrongChannel: ['Please use this in {channels}.', 'الرجاء استخدام هذا في {channels}.'],
+  zoneSaved: ['Channel restrictions updated.', 'تم تحديث قيود القنوات.'],
+  zoneNoChannel: ['Choose a channel.', 'اختر قناة.'],
   botNoPerm: ['I do not have the permissions needed to do that.', 'لا أملك الصلاحيات اللازمة لتنفيذ ذلك.'],
   guildOnly: ['This command only works in a server.', 'هذا الأمر يعمل داخل السيرفر فقط.'],
   error: ['Something went wrong. Please try again.', 'حدث خطأ ما. حاول مرة أخرى.'],
