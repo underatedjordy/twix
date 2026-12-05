@@ -10,7 +10,7 @@ const rankOpt = (o) => o.setName('rank').setDescription('Brawl Stars rank / ال
 const userReq = (o) => o.setName('user').setDescription('Member / العضو').setRequired(true);
 
 const rank = {
-  staffSubs: ['assign', 'remove'],
+  accessSubs: { assign: 'admin', remove: 'admin' },
   data: cmd('rank', 'Your Brawl Stars rank', ['رتبة', 'رتبتك في براول ستارز'])
     .addSubcommand((s) => s.setName('view').setDescription('View a member rank').addUserOption((o) => o.setName('user').setDescription('Member')))
     .addSubcommand((s) => s.setName('set').setDescription('Set or update your rank').addStringOption(rankOpt))

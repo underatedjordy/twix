@@ -29,8 +29,8 @@ const botCan = async (i, member, flag, key = 'botHierarchy') => {
 const dm = (user, text) => user.send({ embeds: [brand('TWIX', text)] }).catch(() => {});
 
 const warn = {
-  staff: true,
-  data: cmd('warn', 'Warn a member', ['تحذير', 'تحذير عضو'], P.ModerateMembers)
+  access: 'mod',
+  data: cmd('warn', 'Warn a member', ['تحذير', 'تحذير عضو'])
     .addUserOption(userOpt).addStringOption(reasonOpt),
   async execute(i) {
     const member = i.options.getMember('user');
@@ -46,8 +46,8 @@ const warn = {
 };
 
 const warnings = {
-  staff: true,
-  data: cmd('warnings', 'Show warnings of a member', ['التحذيرات', 'عرض تحذيرات عضو'], P.ModerateMembers).addUserOption(userOpt),
+  access: 'mod',
+  data: cmd('warnings', 'Show warnings of a member', ['التحذيرات', 'عرض تحذيرات عضو']).addUserOption(userOpt),
   async execute(i) {
     const user = i.options.getUser('user');
     const { rows } = await q('SELECT * FROM warnings WHERE guild_id=$1 AND user_id=$2 ORDER BY id DESC LIMIT 15', [i.guildId, user.id]);
@@ -60,8 +60,8 @@ const warnings = {
 };
 
 const clearwarnings = {
-  staff: true,
-  data: cmd('clearwarnings', 'Clear all warnings of a member', ['مسح_التحذيرات', 'مسح كل تحذيرات عضو'], P.ModerateMembers).addUserOption(userOpt),
+  access: 'mod',
+  data: cmd('clearwarnings', 'Clear all warnings of a member', ['مسح_التحذيرات', 'مسح كل تحذيرات عضو']).addUserOption(userOpt),
   async execute(i) {
     const user = i.options.getUser('user');
     const r = await q('DELETE FROM warnings WHERE guild_id=$1 AND user_id=$2', [i.guildId, user.id]);
@@ -71,8 +71,8 @@ const clearwarnings = {
 };
 
 const timeout = {
-  staff: true,
-  data: cmd('timeout', 'Timeout a member', ['اسكات', 'إسكات عضو لفترة'], P.ModerateMembers)
+  access: 'mod',
+  data: cmd('timeout', 'Timeout a member', ['اسكات', 'إسكات عضو لفترة'])
     .addUserOption(userOpt)
     .addStringOption((o) => o.setName('duration').setDescription('e.g. 10m, 2h, 1d / المدة').setRequired(true))
     .addStringOption(reasonOpt),
@@ -90,8 +90,8 @@ const timeout = {
 };
 
 const untimeout = {
-  staff: true,
-  data: cmd('untimeout', 'Remove a timeout', ['فك_الاسكات', 'إلغاء إسكات عضو'], P.ModerateMembers).addUserOption(userOpt).addStringOption(reasonOpt),
+  access: 'mod',
+  data: cmd('untimeout', 'Remove a timeout', ['فك_الاسكات', 'إلغاء إسكات عضو']).addUserOption(userOpt).addStringOption(reasonOpt),
   async execute(i) {
     const member = i.options.getMember('user');
     if (!member) return i.reply({ embeds: [failure(i.tr('notFound'))], ephemeral: true });
@@ -105,8 +105,8 @@ const untimeout = {
 };
 
 const kick = {
-  staff: true,
-  data: cmd('kick', 'Kick a member', ['طرد', 'طرد عضو'], P.KickMembers).addUserOption(userOpt).addStringOption(reasonOpt),
+  access: 'mod',
+  data: cmd('kick', 'Kick a member', ['طرد', 'طرد عضو']).addUserOption(userOpt).addStringOption(reasonOpt),
   async execute(i) {
     const member = i.options.getMember('user');
     if (!(await checkTarget(i, member)) || !(await botCan(i, member, P.KickMembers))) return;
@@ -119,8 +119,8 @@ const kick = {
 };
 
 const ban = {
-  staff: true,
-  data: cmd('ban', 'Ban a user', ['حظر', 'حظر مستخدم'], P.BanMembers)
+  access: 'mod',
+  data: cmd('ban', 'Ban a user', ['حظر', 'حظر مستخدم'])
     .addUserOption(userOpt).addStringOption(reasonOpt)
     .addIntegerOption((o) => o.setName('delete_days').setDescription('Delete message history (0-7 days)').setMinValue(0).setMaxValue(7)),
   async execute(i) {
@@ -138,8 +138,8 @@ const ban = {
 };
 
 const unban = {
-  staff: true,
-  data: cmd('unban', 'Unban a user by ID', ['فك_الحظر', 'فك حظر مستخدم'], P.BanMembers)
+  access: 'mod',
+  data: cmd('unban', 'Unban a user by ID', ['فك_الحظر', 'فك حظر مستخدم'])
     .addStringOption((o) => o.setName('user_id').setDescription('User ID / آيدي المستخدم').setRequired(true))
     .addStringOption(reasonOpt),
   async execute(i) {

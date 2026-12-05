@@ -3,7 +3,7 @@ import { q } from './db.js';
 export const DEFAULTS = {
   lang: 'auto', // auto | en | ar | both
   channels: {}, // modLog, log, welcome, goodbye, suggestions, levelUp, giveawayLog, memberCount
-  roles: {}, // staff, male, female
+  roles: {}, // owner, twix, chatStaff, support (access); male, female (self-roles)
   rankRoles: {}, // rank key -> role id
   ticketCategory: null,
   xp: { enabled: true, min: 15, max: 25, cooldown: 60 },

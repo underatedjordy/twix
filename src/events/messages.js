@@ -1,7 +1,8 @@
 import { Events, PermissionFlagsBits as P } from 'discord.js';
 import { getSettings } from '../lib/settings.js';
-import { t, resolveLang } from '../lib/i18n.js';
-import { isStaff, levelFor } from '../lib/util.js';
+import { t, publicLang } from '../lib/i18n.js';
+import { levelFor } from '../lib/util.js';
+import { isAnyStaff } from '../lib/access.js';
 import { q } from '../lib/db.js';
 import { logModAction } from '../services/logger.js';
 
@@ -10,7 +11,7 @@ const lastXp = new Map();
 
 async function automod(msg, s) {
   const sp = s.spam;
-  if (!sp.enabled || msg.member.permissions.has(P.ManageMessages) || (await isStaff(msg.member))) return false;
+  if (!sp.enabled || (await isAnyStaff(msg.member))) return false;
   const key = `${msg.guildId}:${msg.author.id}`;
   const now = Date.now();
   const list = (recent.get(key) || []).filter((m) => now - m.t < sp.intervalSec * 1000);
@@ -24,7 +25,7 @@ async function automod(msg, s) {
   if (!why) return false;
   recent.delete(key);
   const me = msg.guild.members.me;
-  const lang = resolveLang(s, msg.guild.preferredLocale);
+  const lang = publicLang(s);
   if (me.permissions.has(P.ManageMessages)) {
     const ids = why === 'spamRepeat' ? same.map((m) => m.id) : [msg.id];
     await msg.channel.bulkDelete(ids, true).catch(() => msg.delete().catch(() => {}));
@@ -55,7 +56,7 @@ async function giveXp(msg, s) {
   if (level === rows[0].level) return;
   await q('UPDATE member_xp SET level=$3 WHERE guild_id=$1 AND user_id=$2', [msg.guildId, msg.author.id, level]);
   if (level < rows[0].level) return;
-  const lang = resolveLang(s, msg.guild.preferredLocale);
+  const lang = publicLang(s);
   const target = (s.channels.levelUp && msg.guild.channels.cache.get(s.channels.levelUp)) || msg.channel;
   target.send(t(lang, 'levelUp', { user: `${msg.author}`, level })).catch(() => {});
   const { rows: rewards } = await q('SELECT role_id FROM level_roles WHERE guild_id=$1 AND level<=$2', [msg.guildId, level]);

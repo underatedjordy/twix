@@ -1,14 +1,14 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { q } from '../lib/db.js';
 import { getSettings } from '../lib/settings.js';
-import { resolveLang, t } from '../lib/i18n.js';
+import { publicLang, t } from '../lib/i18n.js';
 import { brand, COLORS } from '../lib/embeds.js';
 import { ts } from '../lib/util.js';
 import { sendLog } from './logger.js';
 import { logEmbed } from '../lib/embeds.js';
 
 export async function giveawayLang(guildId) {
-  return resolveLang(await getSettings(guildId), 'en');
+  return publicLang(await getSettings(guildId));
 }
 
 export function giveawayMessage(g, lang, entries = 0) {
@@ -21,7 +21,7 @@ export function giveawayMessage(g, lang, entries = 0) {
   if (g.ended) {
     e.setColor(COLORS.log).setTitle(`🎉 ${t(lang, 'gwEndedLabel')}: ${g.prize}`);
   }
-  const btn = new ButtonBuilder().setCustomId(`gw:enter:${g.id}`).setLabel(t(lang, 'gwEnter').split('\n')[0]).setEmoji('🎉')
+  const btn = new ButtonBuilder().setCustomId(`gw:enter:${g.id}`).setLabel(t('en', 'gwEnter') + ' / ' + t('ar', 'gwEnter').replace('\u200F', '')).setEmoji('🎉')
     .setStyle(ButtonStyle.Primary).setDisabled(!!g.ended);
   return { embeds: [e], components: [new ActionRowBuilder().addComponents(btn)] };
 }

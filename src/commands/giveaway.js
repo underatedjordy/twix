@@ -3,14 +3,14 @@ import { cmd } from '../lib/command.js';
 import { brand, success, failure, logEmbed } from '../lib/embeds.js';
 import { q } from '../lib/db.js';
 import { parseDuration, ts } from '../lib/util.js';
-import { giveawayMessage, endGiveaway, rerollGiveaway } from '../services/giveaways.js';
+import { giveawayLang, giveawayMessage, endGiveaway, rerollGiveaway } from '../services/giveaways.js';
 import { sendLog } from '../services/logger.js';
 
 const idOpt = (o) => o.setName('id').setDescription('Giveaway ID / رقم السحب').setRequired(true).setMinValue(1);
 
 const giveaway = {
-  staff: true,
-  data: cmd('giveaway', 'Manage giveaways', ['سحب', 'إدارة السحوبات'], P.ManageGuild)
+  access: 'admin',
+  data: cmd('giveaway', 'Manage giveaways', ['سحب', 'إدارة السحوبات'])
     .addSubcommand((s) => s.setName('create').setDescription('Create a giveaway')
       .addStringOption((o) => o.setName('prize').setDescription('Prize / الجائزة').setRequired(true).setMaxLength(200))
       .addStringOption((o) => o.setName('duration').setDescription('e.g. 30m, 2h, 1d / المدة').setRequired(true))
@@ -31,7 +31,7 @@ const giveaway = {
         `INSERT INTO giveaways (guild_id,channel_id,prize,winners,host_id,ends_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
         [i.guildId, ch.id, i.options.getString('prize'), i.options.getInteger('winners') || 1, i.user.id, new Date(Date.now() + ms)]);
       const g = rows[0];
-      const msg = await ch.send(giveawayMessage(g, i.lang, 0));
+      const msg = await ch.send(giveawayMessage(g, await giveawayLang(i.guildId), 0));
       await q('UPDATE giveaways SET message_id=$2 WHERE id=$1', [g.id, msg.id]);
       sendLog(i.guild, 'giveaway', logEmbed('🎉 Giveaway created', `#${g.id} **${g.prize}** in ${ch}\nBy <@${i.user.id}>, ends ${ts(g.ends_at)}`));
       return i.reply({ embeds: [success(i.tr('gwCreated', { id: g.id, channel: `${ch}` }))], ephemeral: true });

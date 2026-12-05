@@ -3,21 +3,22 @@ import { cmd } from '../lib/command.js';
 import { brand, success, failure, info } from '../lib/embeds.js';
 import { q } from '../lib/db.js';
 import { getSettings, updateSettings } from '../lib/settings.js';
-import { openTicket, closeTicket } from '../services/tickets.js';
-import { isStaff } from '../lib/util.js';
+import { languagePrompt } from '../lib/userlang.js';
+import { ROLE_KEYS } from '../lib/access.js';
+import { openTicket, closeTicket, ticketMember } from '../services/tickets.js';
 
 const HELP = {
   en: [
     ['👤 Members', '`/profile` `/userinfo` `/serverinfo` `/rank view|set` `/leaderboard`'],
-    ['🎫 Community', '`/suggest` `/ticket open|close` `/faq list|ask`'],
-    ['🛡️ Moderation (staff)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
-    ['⚙️ Management (staff)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole` `/faq add|remove`'],
+    ['🎫 Community', '`/suggest` `/ticket open|close` `/faq list|ask` `/language`'],
+    ['🛡️ Moderation (Chat Staff)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
+    ['⚙️ Management (Owner / Twix)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole`'],
   ],
   ar: [
     ['👤 الأعضاء', '`/profile` `/userinfo` `/serverinfo` `/rank view|set` `/leaderboard`'],
-    ['🎫 المجتمع', '`/suggest` `/ticket open|close` `/faq list|ask`'],
-    ['🛡️ الإشراف (للمشرفين)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
-    ['⚙️ الإدارة (للمشرفين)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole` `/faq add|remove`'],
+    ['🎫 المجتمع', '`/suggest` `/ticket open|close` `/faq list|ask` `/language`'],
+    ['🛡️ الإشراف (Chat Staff)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
+    ['⚙️ الإدارة (Owner / Twix)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole`'],
   ],
 };
 
@@ -77,15 +78,20 @@ const ticket = {
   data: cmd('ticket', 'Support tickets', ['تذكرة', 'تذاكر الدعم'])
     .addSubcommand((s) => s.setName('open').setDescription('Open a support ticket')
       .addStringOption((o) => o.setName('topic').setDescription('What do you need help with?').setMaxLength(200)))
-    .addSubcommand((s) => s.setName('close').setDescription('Close this ticket')),
+    .addSubcommand((s) => s.setName('close').setDescription('Close this ticket'))
+    .addSubcommand((s) => s.setName('add').setDescription('Support: add a member to this ticket').addUserOption((o) => o.setName('user').setDescription('Member').setRequired(true)))
+    .addSubcommand((s) => s.setName('remove').setDescription('Support: remove a member from this ticket').addUserOption((o) => o.setName('user').setDescription('Member').setRequired(true))),
+  accessSubs: { add: 'support', remove: 'support' },
   async execute(i) {
-    if (i.options.getSubcommand() === 'open') return openTicket(i, i.options.getString('topic') || '-');
+    const sub = i.options.getSubcommand();
+    if (sub === 'open') return openTicket(i, i.options.getString('topic') || '-');
+    if (sub === 'add' || sub === 'remove') return ticketMember(i, i.options.getUser('user'), sub === 'add');
     return closeTicket(i);
   },
 };
 
 const faq = {
-  staffSubs: ['add', 'remove'],
+  accessSubs: { add: 'support', remove: 'support' },
   data: cmd('faq', 'Frequently asked questions', ['الاسئلة', 'الأسئلة الشائعة'])
     .addSubcommand((s) => s.setName('list').setDescription('Show all FAQs'))
     .addSubcommand((s) => s.setName('ask').setDescription('Show one FAQ answer')
@@ -137,13 +143,15 @@ const CHANNEL_KEYS = [
 ].map(([name, value]) => ({ name, value }));
 
 const settings = {
-  staff: true,
-  data: cmd('settings', 'Configure TWIX', ['الاعدادات', 'إعدادات البوت'], P.Administrator)
+  access: 'admin',
+  data: cmd('settings', 'Configure TWIX', ['الاعدادات', 'إعدادات البوت'])
     .addSubcommand((s) => s.setName('show').setDescription('Show current settings'))
     .addSubcommand((s) => s.setName('channel').setDescription('Set a channel')
       .addStringOption((o) => o.setName('type').setDescription('Which channel').setRequired(true).addChoices(...CHANNEL_KEYS))
       .addChannelOption((o) => o.setName('channel').setDescription('Channel (leave empty to unset)')))
-    .addSubcommand((s) => s.setName('staffrole').setDescription('Set the staff role').addRoleOption((o) => o.setName('role').setDescription('Staff role').setRequired(true)))
+    .addSubcommand((s) => s.setName('role').setDescription('Set which Discord role holds an access level')
+      .addStringOption((o) => o.setName('level').setDescription('Access level').setRequired(true).addChoices(...Object.entries(ROLE_KEYS).map(([value, v]) => ({ name: v.label, value }))))
+      .addRoleOption((o) => o.setName('role').setDescription('Discord role').setRequired(true)))
     .addSubcommand((s) => s.setName('language').setDescription('Bot language').addStringOption((o) => o.setName('lang').setDescription('Language').setRequired(true).addChoices(
       { name: 'Auto (user locale) / تلقائي', value: 'auto' }, { name: 'English', value: 'en' }, { name: 'العربية', value: 'ar' }, { name: 'Both / الاثنان', value: 'both' })))
     .addSubcommand((s) => s.setName('xp').setDescription('Leveling XP settings')
@@ -166,7 +174,7 @@ const settings = {
       const ch = (k) => (s.channels[k] ? `<#${s.channels[k]}>` : '-');
       const e = info('⚙️ TWIX Settings', null).addFields(
         { name: 'Language', value: s.lang, inline: true },
-        { name: 'Staff role', value: s.roles.staff ? `<@&${s.roles.staff}>` : '-', inline: true },
+        { name: 'Access roles', value: Object.entries(ROLE_KEYS).map(([k, v]) => `${v.label}: ${s.roles[k] ? `<@&${s.roles[k]}>` : `by name "${v.label}"`}`).join('\n') },
         { name: 'Channels', value: CHANNEL_KEYS.map((c) => `${c.name}: ${ch(c.value)}`).join('\n') },
         { name: 'XP', value: `${s.xp.enabled ? 'on' : 'off'} • ${s.xp.min}-${s.xp.max} • ${s.xp.cooldown}s`, inline: true },
         { name: 'Spam', value: `${s.spam.enabled ? 'on' : 'off'} • ${s.spam.repeats} repeats • ${s.spam.mentions} mentions • ${s.spam.timeoutMin}m`, inline: true },
@@ -178,7 +186,7 @@ const settings = {
       await updateSettings(i.guildId, { channels: { [i.options.getString('type')]: ch?.id ?? null } });
       return done();
     }
-    if (sub === 'staffrole') { await updateSettings(i.guildId, { roles: { staff: i.options.getRole('role').id } }); return done(); }
+    if (sub === 'role') { await updateSettings(i.guildId, { roles: { [i.options.getString('level')]: i.options.getRole('role').id } }); return done(); }
     if (sub === 'language') { await updateSettings(i.guildId, { lang: i.options.getString('lang') }); return done(); }
     if (sub === 'ticketcategory') { await updateSettings(i.guildId, { ticketCategory: i.options.getChannel('category').id }); return done(); }
     if (sub === 'welcome') {
@@ -202,8 +210,8 @@ const settings = {
 };
 
 const levelrole = {
-  staff: true,
-  data: cmd('levelrole', 'Role rewards for levels', ['مكافأة_المستوى', 'رتب مكافأة للمستويات'], P.ManageRoles)
+  access: 'admin',
+  data: cmd('levelrole', 'Role rewards for levels', ['مكافأة_المستوى', 'رتب مكافأة للمستويات'])
     .addSubcommand((s) => s.setName('add').setDescription('Give a role at a level')
       .addIntegerOption((o) => o.setName('level').setDescription('Level').setRequired(true).setMinValue(1).setMaxValue(500))
       .addRoleOption((o) => o.setName('role').setDescription('Role').setRequired(true)))
@@ -213,7 +221,7 @@ const levelrole = {
     const sub = i.options.getSubcommand();
     if (sub === 'list') {
       const { rows } = await q('SELECT * FROM level_roles WHERE guild_id=$1 ORDER BY level', [i.guildId]);
-      return i.reply({ embeds: [brand('🎖️ Level roles', rows.length ? rows.map((r) => `**${r.level}** → <@&${r.role_id}>`).join('\n') : i.tr('pageEmpty'))], ephemeral: true });
+      return i.reply({ embeds: [brand('🎖️ Level roles / رتب المستويات', rows.length ? rows.map((r) => `**${r.level}** → <@&${r.role_id}>`).join('\n') : i.tr('pageEmpty'))], ephemeral: true });
     }
     const level = i.options.getInteger('level');
     if (sub === 'add') {
@@ -227,4 +235,9 @@ const levelrole = {
   },
 };
 
-export default [help, suggest, ticket, faq, settings, levelrole];
+const language = {
+  data: cmd('language', 'Change your language', ['لغة', 'تغيير لغتك']),
+  async execute(i) { return i.reply(languagePrompt()); },
+};
+
+export default [language, help, suggest, ticket, faq, settings, levelrole];
