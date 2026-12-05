@@ -11,6 +11,7 @@ import { openTicket, closeTicket } from '../services/tickets.js';
 import { handleSuggestionVote } from '../commands/community.js';
 import { setMemberRank } from '../services/ranks.js';
 import { rankName } from '../lib/ranks.js';
+import { handleBuildTab } from '../commands/build.js';
 import { commands } from '../commands/index.js';
 import { PermissionFlagsBits as P } from 'discord.js';
 
@@ -76,6 +77,7 @@ async function handleComponent(i) {
   const id = i.customId;
   if (id.startsWith('gw:enter:')) return handleEnter(i, Number(id.split(':')[2]));
   if (id.startsWith('sug:')) { const [, v, n] = id.split(':'); return handleSuggestionVote(i, Number(v), Number(n)); }
+  if (id.startsWith('build:')) return handleBuildTab(i);
   if (id === 'ticket:open') return openTicket(i);
   if (id === 'ticket:close') return closeTicket(i);
   if (i.isStringSelectMenu()) return handleSelect(i);

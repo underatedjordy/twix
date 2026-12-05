@@ -36,6 +36,12 @@ CREATE TABLE IF NOT EXISTS suggestion_votes (suggestion_id INT NOT NULL REFERENC
 CREATE TABLE IF NOT EXISTS faqs (
   id SERIAL PRIMARY KEY, guild_id TEXT NOT NULL, question_en TEXT NOT NULL, answer_en TEXT NOT NULL,
   question_ar TEXT, answer_ar TEXT);
+CREATE TABLE IF NOT EXISTS build_meta (
+  brawler_id INT PRIMARY KEY, gadget TEXT, star_power TEXT, gears TEXT[] NOT NULL DEFAULT '{}', hypercharge TEXT,
+  note_en TEXT, note_ar TEXT, source TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS build_maps (
+  brawler_id INT NOT NULL, map_name TEXT NOT NULL, mode TEXT NOT NULL, rank INT NOT NULL DEFAULT 1,
+  reason_en TEXT, reason_ar TEXT, PRIMARY KEY (brawler_id, map_name));
 CREATE TABLE IF NOT EXISTS member_stats (guild_id TEXT NOT NULL, day DATE NOT NULL, joins INT NOT NULL DEFAULT 0, leaves INT NOT NULL DEFAULT 0, PRIMARY KEY (guild_id, day));
 `);
 }
