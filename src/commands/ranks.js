@@ -4,6 +4,7 @@ import { q } from '../lib/db.js';
 import { RANKS, rankChoices, rankByKey, rankName } from '../lib/ranks.js';
 import { setMemberRank, getMemberRank } from '../services/ranks.js';
 import { sendLog } from '../services/logger.js';
+import { clubLeaderboard } from './brawl.js';
 import { logEmbed } from '../lib/embeds.js';
 
 const rankOpt = (o) => o.setName('rank').setDescription('Brawl Stars rank / الرتبة').setRequired(true).addChoices(...rankChoices);
@@ -48,9 +49,11 @@ const rank = {
 const leaderboard = {
   data: cmd('leaderboard', 'XP and rank leaderboards', ['الترتيب', 'لوحة المتصدرين'])
     .addStringOption((o) => o.setName('type').setDescription('Leaderboard type / النوع').addChoices(
-      { name: 'XP / الخبرة', value: 'xp' }, { name: 'Ranks / الرتب', value: 'rank' })),
+      { name: 'XP / الخبرة', value: 'xp' }, { name: 'Ranks / الرتب', value: 'rank' }, { name: 'Club / النادي', value: 'club' }))
+    .addStringOption((o) => o.setName('tag').setDescription('Club tag for type club / وسم النادي').setMaxLength(16)),
   async execute(i) {
     await i.deferReply();
+    if (i.options.getString('type') === 'club') return clubLeaderboard(i);
     if (i.options.getString('type') === 'rank') {
       const { rows } = await q('SELECT rank, count(*)::int n FROM member_ranks WHERE guild_id=$1 GROUP BY rank', [i.guildId]);
       const counts = Object.fromEntries(rows.map((r) => [r.rank, r.n]));
