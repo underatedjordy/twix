@@ -5,6 +5,7 @@ import { ts } from '../lib/util.js';
 import { q } from '../lib/db.js';
 import { getSettings, updateSettings } from '../lib/settings.js';
 import { RANKS, rankName } from '../lib/ranks.js';
+import { tierRoleIds } from '../lib/access.js';
 import { profileEmbed } from '../services/profile.js';
 import { getMemberRank } from '../services/ranks.js';
 
@@ -61,8 +62,8 @@ const serverinfo = {
 };
 
 const role = {
-  staff: true,
-  data: cmd('role', 'Add or remove a role from a member', ['دور', 'إضافة أو إزالة دور من عضو'], P.ManageRoles)
+  access: 'admin',
+  data: cmd('role', 'Add or remove a role from a member', ['دور', 'إضافة أو إزالة دور من عضو'])
     .addSubcommand((s) => s.setName('add').setDescription('Add a role').addUserOption((o) => userOpt(o).setRequired(true)).addRoleOption((o) => o.setName('role').setDescription('Role').setRequired(true)))
     .addSubcommand((s) => s.setName('remove').setDescription('Remove a role').addUserOption((o) => userOpt(o).setRequired(true)).addRoleOption((o) => o.setName('role').setDescription('Role').setRequired(true))),
   async execute(i) {
@@ -102,8 +103,8 @@ export async function postRolePanels(i, channel) {
 }
 
 const setup = {
-  staff: true,
-  data: cmd('setup', 'Set up TWIX roles, log channels and panels', ['اعداد', 'إعداد البوت والرتب والقنوات'], P.Administrator)
+  access: 'admin',
+  data: cmd('setup', 'Set up TWIX roles, log channels and panels', ['اعداد', 'إعداد البوت والرتب والقنوات'])
     .addSubcommand((s) => s.setName('roles').setDescription('Create Male/Female and rank roles and post the self-role panels')
       .addChannelOption((o) => o.setName('channel').setDescription('Where to post the panels (default: here)').addChannelTypes(ChannelType.GuildText)))
     .addSubcommand((s) => s.setName('logs').setDescription('Create private staff log channels'))
@@ -129,11 +130,11 @@ const setup = {
     if (sub === 'logs') {
       if (!me.permissions.has(P.ManageChannels)) return i.editReply({ embeds: [failure(i.tr('botNoPerm'))] });
       const s = await getSettings(g.id);
-      const staff = s.roles.staff;
+      const staff = await tierRoleIds(g, 'mod');
       const overwrites = [
         { id: g.id, deny: [P.ViewChannel] },
         { id: me.id, allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks] },
-        ...(staff ? [{ id: staff, allow: [P.ViewChannel] }] : []),
+        ...staff.map((id) => ({ id, allow: [P.ViewChannel] })),
       ];
       const make = async (key, name) => {
         const ex = s.channels[key] && g.channels.cache.get(s.channels[key]);

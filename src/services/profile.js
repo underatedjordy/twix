@@ -1,3 +1,4 @@
+import { hasAccess } from '../lib/access.js';
 import { q } from '../lib/db.js';
 import { brand } from '../lib/embeds.js';
 import { levelFor, ts } from '../lib/util.js';
@@ -31,6 +32,6 @@ export async function profileEmbed(member, i) {
     );
   if (rank) e.setColor(rankByKey(rank).color);
   // Warning count is staff-only information
-  if (w[0].n && i.isStaffUser) e.addFields({ name: i.tr('warningsLabel'), value: `${w[0].n}`, inline: true });
+  if (w[0].n && (await hasAccess(i.member, 'mod'))) e.addFields({ name: i.tr('warningsLabel'), value: `${w[0].n}`, inline: true });
   return e;
 }

@@ -1,6 +1,6 @@
 import { Events } from 'discord.js';
 import { getSettings } from '../lib/settings.js';
-import { t, resolveLang } from '../lib/i18n.js';
+import { t, publicLang } from '../lib/i18n.js';
 import { brand, logEmbed, COLORS } from '../lib/embeds.js';
 import { q } from '../lib/db.js';
 import { ts } from '../lib/util.js';
@@ -17,10 +17,10 @@ export function register(client) {
     try {
       bump(m.guild.id, 'joins');
       const s = await getSettings(m.guild.id);
-      const lang = resolveLang(s, m.guild.preferredLocale);
+      const lang = publicLang(s);
       const ch = channelOf(m.guild, s.channels.welcome);
       if (ch?.isTextBased()) {
-        const text = (s.welcomeMessage || t(lang === 'auto' ? 'en' : lang, 'welcomeDefault'))
+        const text = (s.welcomeMessage || t(lang, 'welcomeDefault'))
           .replaceAll('{user}', `${m}`).replaceAll('{server}', m.guild.name).replaceAll('{count}', `${m.guild.memberCount}`);
         ch.send({ content: `${m}`, embeds: [brand('👋', text).setThumbnail(m.displayAvatarURL({ size: 256 }))] }).catch(() => {});
       }
@@ -32,7 +32,7 @@ export function register(client) {
     try {
       bump(m.guild.id, 'leaves');
       const s = await getSettings(m.guild.id);
-      const lang = resolveLang(s, m.guild.preferredLocale);
+      const lang = publicLang(s);
       const ch = channelOf(m.guild, s.channels.goodbye);
       if (ch?.isTextBased()) ch.send({ embeds: [brand('👋', t(lang, 'goodbye', { user: `**${m.user.tag}**`, count: m.guild.memberCount }))] }).catch(() => {});
       sendLog(m.guild, 'general', logEmbed('📤 Member left', `${m.user.tag} (${m.id})\nMembers: ${m.guild.memberCount}`, COLORS.error));

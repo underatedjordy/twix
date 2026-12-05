@@ -11,6 +11,7 @@ export async function initDb() {
   if (!url) throw new Error('DATABASE_URL is not set');
   await q(`
 CREATE TABLE IF NOT EXISTS guild_settings (guild_id TEXT PRIMARY KEY, data JSONB NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS user_lang (user_id TEXT PRIMARY KEY, lang TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS warnings (
   id SERIAL PRIMARY KEY, guild_id TEXT NOT NULL, user_id TEXT NOT NULL, mod_id TEXT NOT NULL,
   reason TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());

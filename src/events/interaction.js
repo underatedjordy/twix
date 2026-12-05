@@ -1,23 +1,36 @@
 import { Events } from 'discord.js';
 import { getSettings } from '../lib/settings.js';
-import { resolveLang, t } from '../lib/i18n.js';
-import { failure, logEmbed } from '../lib/embeds.js';
-import { isStaff } from '../lib/util.js';
+import { t } from '../lib/i18n.js';
+import { getUserLang, setUserLang, languagePrompt } from '../lib/userlang.js';
+import { failure, success, logEmbed } from '../lib/embeds.js';
+import { hasAccess } from '../lib/access.js';
 import { sendLog } from '../services/logger.js';
 import { handleEnter } from '../services/giveaways.js';
 import { openTicket, closeTicket } from '../services/tickets.js';
 import { handleSuggestionVote } from '../commands/community.js';
 import { setMemberRank } from '../services/ranks.js';
 import { rankName } from '../lib/ranks.js';
-import { commands, ARABIC_NAMES } from '../commands/index.js';
+import { commands } from '../commands/index.js';
 import { PermissionFlagsBits as P } from 'discord.js';
 
+/** Every user has their own saved language; null until they pick one. */
 async function decorate(i) {
-  const s = i.guildId ? await getSettings(i.guildId) : null;
-  const viaArabic = i.isChatInputCommand?.() && ARABIC_NAMES.has(i.commandName);
-  i.lang = resolveLang(s, viaArabic && (s?.lang ?? 'auto') === 'auto' ? 'ar' : i.locale);
+  const saved = await getUserLang(i.user.id);
+  i.hasLang = !!saved;
+  i.lang = saved || 'en';
   i.tr = (k, v) => t(i.lang, k, v);
 }
+
+async function handleLanguage(i) {
+  const lang = i.customId.split(':')[2];
+  await setUserLang(i.user.id, lang);
+  i.lang = lang;
+  i.tr = (k, v) => t(lang, k, v);
+  return i.update({ embeds: [success(i.tr('langSet'))], components: [] });
+}
+
+/** Required access tier for a slash command (and subcommand), or null for public commands. */
+const tierOf = (c, sub) => c.accessSubs?.[sub] ?? c.access ?? null;
 
 async function safeReply(i, text) {
   const payload = { embeds: [failure(text)], ephemeral: true };
@@ -65,6 +78,11 @@ export function register(client) {
         return;
       }
       await decorate(i);
+      if (i.isButton() && i.customId.startsWith('lang:set:')) return await handleLanguage(i);
+      if (!i.hasLang) { // first interaction: ask for a language before anything else runs
+        if (i.isAutocomplete()) return i.respond([]);
+        return await i.reply(languagePrompt());
+      }
       if (i.isAutocomplete()) {
         const c = commands.get(i.commandName);
         return c?.autocomplete?.(i);
@@ -73,15 +91,14 @@ export function register(client) {
         const c = commands.get(i.commandName);
         if (!c) return;
         const sub = i.options.getSubcommand(false);
-        i.isStaffUser = await isStaff(i.member);
-        if ((c.staff || c.staffSubs?.includes(sub)) && !i.isStaffUser) {
+        const tier = tierOf(c, sub);
+        if (tier && !(await hasAccess(i.member, tier))) {
           return i.reply({ embeds: [failure(i.tr('noPerm'))], ephemeral: true });
         }
         sendLog(i.guild, 'general', logEmbed('⌨️ Command used', `${i.user} used \`/${i.commandName}${sub ? ` ${sub}` : ''}\` in ${i.channel}`));
         return await c.execute(i);
       }
       if (i.isButton() || i.isStringSelectMenu()) {
-        i.isStaffUser = false;
         return await handleComponent(i);
       }
     } catch (e) {

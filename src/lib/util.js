@@ -1,6 +1,3 @@
-import { PermissionFlagsBits as P } from 'discord.js';
-import { getSettings } from './settings.js';
-
 export function parseDuration(str) {
   const m = /^(\d+)\s*(s|m|h|d|w)$/i.exec((str || '').trim());
   if (!m) return null;
@@ -15,14 +12,6 @@ export function fmtDuration(ms) {
     if (ms >= v) { out.push(`${Math.floor(ms / v)}${n}`); ms %= v; }
   }
   return out.join(' ') || '0s';
-}
-
-/** Staff = Administrator, Manage Guild, or holder of the configured staff role. */
-export async function isStaff(member) {
-  if (!member) return false;
-  if (member.permissions.has(P.Administrator) || member.permissions.has(P.ManageGuild)) return true;
-  const s = await getSettings(member.guild.id);
-  return !!(s.roles.staff && member.roles.cache.has(s.roles.staff));
 }
 
 export const ts = (date, style = 'R') => `<t:${Math.floor(new Date(date).getTime() / 1000)}:${style}>`;

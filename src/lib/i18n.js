@@ -102,8 +102,18 @@ const S = {
   pick: ['Select...', 'اختر...'],
   levelRoleSet: ['Members reaching level {level} will get {role}.', 'الأعضاء الذين يصلون للمستوى {level} سيحصلون على {role}.'],
   levelRoleRemoved: ['Removed level reward for level {level}.', 'تمت إزالة مكافأة المستوى {level}.'],
+  langSet: ['Language set to English.', 'تم ضبط اللغة إلى العربية.'],
+  ticketUserAdded: ['Added {user} to this ticket.', 'تمت إضافة {user} إلى هذه التذكرة.'],
+  ticketUserRemoved: ['Removed {user} from this ticket.', 'تمت إزالة {user} من هذه التذكرة.'],
+  noPermStaff: ['This requires a staff role.', 'هذا الأمر يتطلب رتبة إدارية.'],
   pageEmpty: ['Nothing to show.', 'لا يوجد ما يُعرض.'],
 };
+
+/** Language for messages posted to everyone in a channel: the server setting, bilingual when 'auto'. */
+export function publicLang(settings) {
+  const l = settings?.lang || 'auto';
+  return l === 'auto' ? 'both' : l;
+}
 
 /** Resolve the response language: guild setting, or the user's Discord locale when 'auto'. */
 export function resolveLang(settings, locale) {
@@ -116,8 +126,10 @@ export function t(lang, key, vars = {}) {
   const pair = S[key];
   if (!pair) return key;
   const fill = (s) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
-  if (lang === 'both') return `${fill(pair[0])}\n${fill(pair[1])}`;
-  return fill(pair[lang === 'ar' ? 1 : 0]);
+  // U+200F (right-to-left mark) at the start of each Arabic line keeps punctuation and mixed text correctly ordered
+  const rtl = (s) => s.split('\n').map((l) => `\u200F${l}`).join('\n');
+  if (lang === 'both') return `${fill(pair[0])}\n${rtl(fill(pair[1]))}`;
+  return lang === 'ar' ? rtl(fill(pair[1])) : fill(pair[0]);
 }
 
 /** Localization helper for slash command names/descriptions. */
