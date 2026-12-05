@@ -17,6 +17,11 @@ const tagOpt = (label, labelAr) => (o) => o.setName('tag').setDescription(`${lab
 const playerTag = tagOpt('Player tag, e.g. #ABC123', 'وسم اللاعب');
 const clubTag = tagOpt('Club tag, e.g. #ABC123', 'وسم النادي');
 const cut = (s, n = 1024) => (s.length > n ? `${s.slice(0, n - 1)}…` : s) || '-';
+const bar = (v, max, n = 10) => { const f = Math.max(0, Math.min(n, Math.round((v / (max || 1)) * n))); return '▰'.repeat(f) + '▱'.repeat(n - f); };
+const TIERS = [[0, 0x95a5a6, 'Rookie'], [1000, 0x2ecc71, 'Rising'], [10000, 0x3498db, 'Pro'], [20000, 0x9b59b6, 'Elite'], [30000, 0xf1c40f, 'Legend'], [50000, 0xe74c3c, 'Mythic']];
+const tier = (t) => [...TIERS].reverse().find(([min]) => t >= min);
+const icon = (p) => (p.icon?.id ? `https://cdn-old.brawlify.com/profile-icon/${p.icon.id}.png` : null);
+const header = (p) => ({ name: `${p.name}  •  ${p.tag}`, iconURL: icon(p) || undefined });
 const num = (n) => Number(n ?? 0).toLocaleString('en-US');
 
 /** Fetch and reply; API failures become a short localized error. */
@@ -33,13 +38,15 @@ const player = {
   data: cmd('player', "View a player's profile", ['لاعب', 'عرض ملف لاعب'], ).addStringOption(playerTag),
   execute: (i) => run(i, async () => {
     const p = await brawl('/players/{tag}', i.options.getString('tag'));
-    const e = brand(`${p.name} ${p.tag}`, p.club?.name ? `🏠 ${p.club.name} ${p.club.tag ?? ''}` : L(i, 'No club', 'بدون نادي')).addFields(
-      { name: L(i, '🏆 Trophies', '🏆 الكؤوس'), value: `${num(p.trophies)} (${L(i, 'best', 'الأعلى')} ${num(p.highestTrophies)})`, inline: true },
-      { name: L(i, '⭐ Level', '⭐ المستوى'), value: `${p.expLevel}`, inline: true },
-      { name: L(i, '🦸 Brawlers', '🦸 الأبطال'), value: `${p.brawlers?.length ?? 0}`, inline: true },
-      { name: '3v3', value: num(p['3vs3Victories']), inline: true },
-      { name: 'Solo', value: num(p.soloVictories), inline: true },
-      { name: 'Duo', value: num(p.duoVictories), inline: true });
+    const [, color, rankName] = tier(p.trophies || 0);
+    const e = brand(null, `${p.club?.name ? `🏠 **${p.club.name}** \`${p.club.tag ?? ''}\`` : L(i, '🏠 No club', '🏠 بدون نادي')}\n\n🏆 **${num(p.trophies)}**  ${bar(p.trophies, p.highestTrophies)}  ${L(i, 'best', 'الأعلى')} ${num(p.highestTrophies)}`)
+      .setColor(color).setAuthor(header(p)).setThumbnail(icon(p)).addFields(
+      { name: L(i, '⭐ Level', '⭐ المستوى'), value: `\`${p.expLevel}\``, inline: true },
+      { name: L(i, '🔥 Tier', '🔥 الفئة'), value: `\`${rankName}\``, inline: true },
+      { name: L(i, '🦸 Brawlers', '🦸 الأبطال'), value: `\`${p.brawlers?.length ?? 0}\``, inline: true },
+      { name: '⚔️ 3v3', value: `\`${num(p['3vs3Victories'])}\``, inline: true },
+      { name: '🎯 Solo', value: `\`${num(p.soloVictories)}\``, inline: true },
+      { name: '🤝 Duo', value: `\`${num(p.duoVictories)}\``, inline: true });
     return i.editReply({ embeds: [e] });
   }),
 };
@@ -51,12 +58,13 @@ const stats = {
     const bs = p.brawlers || [];
     const top = [...bs].sort((a, b) => b.trophies - a.trophies)[0];
     const maxed = bs.filter((b) => b.power === 11).length;
-    const e = info(`📊 ${p.name} ${p.tag}`).addFields(
-      { name: L(i, 'Trophies', 'الكؤوس'), value: `${num(p.trophies)} / ${num(p.highestTrophies)}`, inline: true },
-      { name: L(i, 'Total victories', 'مجموع الانتصارات'), value: num((p['3vs3Victories'] || 0) + (p.soloVictories || 0) + (p.duoVictories || 0)), inline: true },
-      { name: L(i, 'Brawlers at power 11', 'أبطال بقوة 11'), value: `${maxed}/${bs.length}`, inline: true },
-      { name: L(i, 'Top brawler', 'أفضل بطل'), value: top ? `${top.name} — ${num(top.trophies)} 🏆` : '-', inline: true },
-      { name: L(i, 'Best robo rumble', 'أفضل روبو رامبل'), value: `${p.bestRoboRumbleTime ?? '-'}`, inline: true });
+    const [, color] = tier(p.trophies || 0);
+    const e = brand(L(i, '📊 Player statistics', '📊 إحصائيات اللاعب'), `🏆 **${num(p.trophies)}** / ${num(p.highestTrophies)}\n${bar(p.trophies, p.highestTrophies, 16)}`)
+      .setColor(color).setAuthor(header(p)).setThumbnail(icon(p)).addFields(
+      { name: L(i, '🏅 Total victories', '🏅 مجموع الانتصارات'), value: `\`${num((p['3vs3Victories'] || 0) + (p.soloVictories || 0) + (p.duoVictories || 0))}\``, inline: true },
+      { name: L(i, '💎 Power 11', '💎 قوة 11'), value: `\`${maxed}/${bs.length}\` ${bar(maxed, bs.length, 8)}`, inline: true },
+      { name: L(i, '👑 Top brawler', '👑 أفضل بطل'), value: top ? `**${top.name}** — ${num(top.trophies)} 🏆` : '-', inline: true },
+      { name: L(i, '🤖 Robo Rumble', '🤖 روبو رامبل'), value: `\`${p.bestRoboRumbleTime ?? '-'}\``, inline: true });
     return i.editReply({ embeds: [e] });
   }),
 };
@@ -66,8 +74,8 @@ const brawlers = {
   execute: (i) => run(i, async () => {
     const p = await brawl('/players/{tag}', i.options.getString('tag'));
     const list = [...(p.brawlers || [])].sort((a, b) => b.trophies - a.trophies);
-    const lines = list.map((b) => `**${b.name}** — P${b.power} • ${num(b.trophies)} 🏆`);
-    const e = brand(`🦸 ${p.name} ${p.tag}`, cut(lines.slice(0, 40).join('\n'), 4000) + (lines.length > 40 ? `\n… +${lines.length - 40}` : ''));
+    const lines = list.map((b, n) => `${['🥇', '🥈', '🥉'][n] || '▫️'} **${b.name}** \`P${b.power}\` ${bar(b.power, 11, 5)} ${num(b.trophies)} 🏆`);
+    const e = brand(`🦸 ${L(i, 'Brawlers', 'الأبطال')}`, cut(lines.slice(0, 40).join('\n'), 4000) + (lines.length > 40 ? `\n… +${lines.length - 40}` : '')).setAuthor(header(p)).setThumbnail(icon(p)).setColor(tier(p.trophies || 0)[1]);
     return i.editReply({ embeds: [e] });
   }),
 };
@@ -90,10 +98,10 @@ const club = {
   data: cmd('club', 'View club information', ['نادي', 'عرض معلومات نادي']).addStringOption(clubTag),
   execute: (i) => run(i, async () => {
     const c = await brawl('/clubs/{tag}', i.options.getString('tag'));
-    const e = brand(`🏠 ${c.name} ${c.tag}`, c.description || null).addFields(
+    const e = brand(`🏠 ${c.name}`, `\`${c.tag}\`\n${c.description || ''}`).setColor(tier(c.trophies || 0)[1]).addFields(
       { name: L(i, 'Trophies', 'الكؤوس'), value: num(c.trophies), inline: true },
       { name: L(i, 'Required', 'المطلوب'), value: num(c.requiredTrophies), inline: true },
-      { name: L(i, 'Members', 'الأعضاء'), value: `${c.members?.length ?? 0}/30`, inline: true },
+      { name: L(i, 'Members', 'الأعضاء'), value: `${c.members?.length ?? 0}/30 ${bar(c.members?.length ?? 0, 30, 8)}`, inline: true },
       { name: L(i, 'Type', 'النوع'), value: `${c.type ?? '-'}`, inline: true });
     return i.editReply({ embeds: [e] });
   }),
