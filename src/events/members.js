@@ -10,6 +10,37 @@ const bump = (gid, col) => q(
   `INSERT INTO member_stats (guild_id,day,${col}) VALUES ($1,CURRENT_DATE,1)
    ON CONFLICT (guild_id,day) DO UPDATE SET ${col}=member_stats.${col}+1`, [gid]).catch(() => {});
 
+/** Bilingual welcome embed built from the real member data. Every field has a fallback so a missing value never throws. */
+export function welcomeEmbed(m, s, lang, client = m.client) {
+  const user = m.user;
+  const name = user?.username ?? m.displayName ?? 'member';
+  const joined = Math.floor((m.joinedTimestamp ?? Date.now()) / 1000);
+  const count = m.guild?.memberCount;
+  const custom = s.welcomeMessage
+    ? s.welcomeMessage.replaceAll('{user}', `${m}`).replaceAll('{server}', m.guild?.name ?? 'TWIX').replaceAll('{count}', `${count ?? ''}`)
+    : null;
+  const ar = '\u200F';
+  const body = custom || [
+    `${m}`,
+    '',
+    `${ar}**أهلاً وسهلاً بك في مجتمع TWIX!**`,
+    `${ar}سعداء بانضمامك إلينا. نتمنى لك وقتاً ممتعاً معنا!`,
+    '',
+    '**Welcome to TWIX!**',
+    "We're happy to have you here. Enjoy your stay!",
+  ].join('\n');
+  const e = brand('🎉 مرحباً • Welcome', body)
+    .setThumbnail(m.displayAvatarURL?.({ size: 256 }) ?? user?.displayAvatarURL?.({ size: 256 }) ?? null)
+    .addFields(
+      { name: '👤 Username • اسم المستخدم', value: `\`${name}\``, inline: true },
+      { name: '🔢 Member • رقم العضو', value: count ? `#${count}` : '-', inline: true },
+      { name: '📅 Joined • تاريخ الانضمام', value: `<t:${joined}:D>`, inline: true },
+    );
+  const bot = client?.user;
+  if (bot) e.setAuthor({ name: bot.username, iconURL: bot.displayAvatarURL() });
+  return e;
+}
+
 const channelOf = (g, id) => (id ? g.channels.cache.get(id) : null);
 
 export function register(client) {
@@ -18,11 +49,11 @@ export function register(client) {
       bump(m.guild.id, 'joins');
       const s = await getSettings(m.guild.id);
       const lang = publicLang(s);
-      const ch = channelOf(m.guild, s.channels.welcome);
+      const ch = channelOf(m.guild, s.channels.welcome)
+        || m.guild.channels.cache.find((c) => c.isTextBased() && !c.isThread() && /(^|[^a-z])welcome$/.test(c.name.toLowerCase()));
       if (ch?.isTextBased()) {
-        const text = (s.welcomeMessage || t(lang, 'welcomeDefault'))
-          .replaceAll('{user}', `${m}`).replaceAll('{server}', m.guild.name).replaceAll('{count}', `${m.guild.memberCount}`);
-        ch.send({ content: `${m}`, embeds: [brand('👋', text).setThumbnail(m.displayAvatarURL({ size: 256 }))] }).catch(() => {});
+        ch.send({ content: `${m}`, embeds: [welcomeEmbed(m, s, lang)], allowedMentions: { users: [m.id] } })
+          .catch((e) => console.error('[welcome] send failed:', e.message));
       }
       sendLog(m.guild, 'general', logEmbed('📥 Member joined', `${m} (${m.user.tag})\nAccount created ${ts(m.user.createdAt)}\nMembers: ${m.guild.memberCount}`, COLORS.success));
     } catch (e) { console.error('[memberAdd]', e.message); }
