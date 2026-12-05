@@ -1,4 +1,5 @@
-const BASE = 'https://api.brawlstars.com/v1';
+// Railway has no fixed outgoing IP, so requests go through the RoyaleAPI proxy (its IP, 45.79.218.79, is what the API key must allow).
+const BASE = process.env.BRAWL_API_BASE || 'https://bsproxy.royaleapi.dev/v1';
 
 export class BrawlError extends Error {
   constructor(code) { super(code); this.code = code; }
