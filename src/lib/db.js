@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS faqs (
 CREATE TABLE IF NOT EXISTS build_meta (
   brawler_id INT PRIMARY KEY, gadget TEXT, star_power TEXT, gears TEXT[] NOT NULL DEFAULT '{}', hypercharge TEXT,
   note_en TEXT, note_ar TEXT, source TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ALTER TABLE build_meta ADD COLUMN IF NOT EXISTS gadget_why_en TEXT, ADD COLUMN IF NOT EXISTS gadget_why_ar TEXT,
+  ADD COLUMN IF NOT EXISTS sp_why_en TEXT, ADD COLUMN IF NOT EXISTS sp_why_ar TEXT,
+  ADD COLUMN IF NOT EXISTS gear1 JSONB, ADD COLUMN IF NOT EXISTS gear2 JSONB, ADD COLUMN IF NOT EXISTS hyper JSONB;
 CREATE TABLE IF NOT EXISTS build_maps (
   brawler_id INT NOT NULL, map_name TEXT NOT NULL, mode TEXT NOT NULL, rank INT NOT NULL DEFAULT 1,
   reason_en TEXT, reason_ar TEXT, PRIMARY KEY (brawler_id, map_name));

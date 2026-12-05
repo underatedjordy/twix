@@ -1,8 +1,5 @@
-import { q } from '../lib/db.js';
-
 const API = 'https://api.brawlapi.com/v1';
 const TTL = 6 * 3600e3; // static game data is cached for 6 hours; stale data is served if the API is down
-const STALE_META_DAYS = 30; // competitive recommendations older than this are flagged as possibly outdated
 
 const cache = { brawlers: { at: 0, data: null }, maps: { at: 0, data: null } };
 
@@ -46,13 +43,4 @@ export async function searchMaps(text) {
   const list = (await getMaps()) || [];
   const s = String(text || '').toLowerCase();
   return list.filter((m) => `${m.name} ${m.mode}`.toLowerCase().includes(s)).slice(0, 25);
-}
-
-/** Admin-curated competitive recommendation for a brawler, or null. */
-export async function getMeta(brawlerId) {
-  const { rows } = await q('SELECT * FROM build_meta WHERE brawler_id=$1', [brawlerId]);
-  if (!rows[0]) return null;
-  const { rows: maps } = await q('SELECT * FROM build_maps WHERE brawler_id=$1 ORDER BY rank, map_name', [brawlerId]);
-  const ageDays = (Date.now() - new Date(rows[0].updated_at).getTime()) / 864e5;
-  return { ...rows[0], maps, stale: ageDays > STALE_META_DAYS };
 }
