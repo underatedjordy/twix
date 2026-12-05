@@ -6,6 +6,7 @@ export const DEFAULTS = {
   roles: {}, // owner, twix, chatStaff, support (access); male, female (self-roles)
   channelRestrictions: true,
   channelZones: {}, // zone (public|mod|admin|support) -> channel ids; empty = match default channel names
+  socials: {}, // tiktok, youtube, instagram, twitter, discord -> url
   rankRoles: {}, // rank key -> role id
   ticketCategory: null,
   xp: { enabled: true, min: 15, max: 25, cooldown: 60 },
