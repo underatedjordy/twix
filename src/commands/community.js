@@ -5,23 +5,35 @@ import { q } from '../lib/db.js';
 import { getSettings, updateSettings } from '../lib/settings.js';
 import { languagePrompt } from '../lib/userlang.js';
 import { ROLE_KEYS } from '../lib/access.js';
+import { SOCIALS } from './brawl.js';
 import { ZONES, zoneChannels } from '../lib/channels.js';
 import { openTicket, closeTicket, ticketMember } from '../services/tickets.js';
 
 const HELP = {
   en: [
     ['👤 Members', '`/profile` `/userinfo` `/serverinfo` `/rank view|set` `/leaderboard`'],
+    ['🎮 Brawl Stars', '`/player` `/stats` `/brawlers` `/battlelog` `/club` `/clubmembers` `/tiktok` `/youtube` `/socials`'],
     ['🎫 Community', '`/suggest` `/ticket open|close` `/faq list|ask` `/language`'],
     ['🛡️ Moderation (Chat Staff)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
     ['⚙️ Management (Owner / Twix)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole`'],
   ],
   ar: [
     ['👤 الأعضاء', '`/profile` `/userinfo` `/serverinfo` `/rank view|set` `/leaderboard`'],
+    ['🎮 Brawl Stars', '`/player` `/stats` `/brawlers` `/battlelog` `/club` `/clubmembers` `/tiktok` `/youtube` `/socials`'],
     ['🎫 المجتمع', '`/suggest` `/ticket open|close` `/faq list|ask` `/language`'],
     ['🛡️ الإشراف (Chat Staff)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
     ['⚙️ الإدارة (Owner / Twix)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole`'],
   ],
 };
+
+const GUIDE = [
+  brand('TWIX BOT COMMANDS', 'Check Brawl Stars profiles, player statistics, club information and more.\nتحقق من ملفات براول ستارز والإحصائيات ومعلومات الأندية والمزيد.')
+    .addFields(
+      { name: 'Brawl Stars', value: '`/player` Player profile\n`/stats` Player statistics\n`/brawlers` Player brawlers\n`/battlelog` Recent battles\n`/club` Club information\n`/clubmembers` Club members\n`/leaderboard type:club` Club leaderboard' },
+      { name: 'Social', value: '`/tiktok` `/youtube` `/socials`' },
+      { name: 'How to use / طريقة الاستخدام', value: '1. Open Brawl Stars.\n2. Find your player profile.\n3. Copy your Player Tag.\n4. Enter the command and provide your tag.\n\nExample: `/player tag:#ABC123`\nالرجاء استخدام هذه القناة لجميع أوامر البوت.' },
+    ),
+];
 
 const help = {
   data: cmd('help', 'Show TWIX commands', ['مساعدة', 'عرض أوامر TWIX']),
@@ -158,6 +170,11 @@ const settings = {
       .addStringOption((o) => o.setName('zone').setDescription('Command group').setRequired(true).addChoices(...Object.entries(ZONES).map(([value, v]) => ({ name: v.label, value }))))
       .addStringOption((o) => o.setName('action').setDescription('What to do').setRequired(true).addChoices({ name: 'Add channel', value: 'add' }, { name: 'Remove channel', value: 'remove' }, { name: 'Reset to default names', value: 'clear' }))
       .addChannelOption((o) => o.setName('channel').setDescription('Channel (for add / remove)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)))
+    .addSubcommand((s) => s.setName('social').setDescription('Set a social media link used by /tiktok /youtube /socials')
+      .addStringOption((o) => o.setName('platform').setDescription('Platform').setRequired(true).addChoices(...Object.entries(SOCIALS).map(([value, v]) => ({ name: v.label, value }))))
+      .addStringOption((o) => o.setName('url').setDescription('https:// link, or "reset"').setRequired(true).setMaxLength(200)))
+    .addSubcommand((s) => s.setName('guide').setDescription('Post the bot commands guide in the public commands channel')
+      .addChannelOption((o) => o.setName('channel').setDescription('Channel (default: the public commands channel)').addChannelTypes(ChannelType.GuildText)))
     .addSubcommand((s) => s.setName('restrictions').setDescription('Turn channel restrictions on or off')
       .addBooleanOption((o) => o.setName('enabled').setDescription('Enforce channel restrictions').setRequired(true)))
     .addSubcommand((s) => s.setName('language').setDescription('Bot language').addStringOption((o) => o.setName('lang').setDescription('Language').setRequired(true).addChoices(
@@ -197,6 +214,20 @@ const settings = {
       const ch = i.options.getChannel('channel');
       await updateSettings(i.guildId, { channels: { [i.options.getString('type')]: ch?.id ?? null } });
       return done();
+    }
+    if (sub === 'social') {
+      const url = i.options.getString('url').trim();
+      const reset = url.toLowerCase() === 'reset';
+      if (!reset && !/^https:\/\/\S+$/i.test(url)) return i.reply({ embeds: [failure('https://…')], ephemeral: true });
+      await updateSettings(i.guildId, { socials: { [i.options.getString('platform')]: reset ? null : url } });
+      return done();
+    }
+    if (sub === 'guide') {
+      const s = await getSettings(i.guildId);
+      const ch = i.options.getChannel('channel') || i.guild.channels.cache.get(zoneChannels(i.guild, s, 'public')[0]);
+      if (!ch) return i.reply({ embeds: [failure(i.tr('zoneNoChannel'))], ephemeral: true });
+      await ch.send({ embeds: GUIDE }).catch(() => null) || await i.reply({ embeds: [failure(i.tr('botNoPerm'))], ephemeral: true });
+      return i.replied || i.reply({ embeds: [success(`${i.tr('settingsSaved')} ${ch}`)], ephemeral: true });
     }
     if (sub === 'restrictions') { await updateSettings(i.guildId, { channelRestrictions: i.options.getBoolean('enabled') }); return done(); }
     if (sub === 'zone') {
