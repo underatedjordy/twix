@@ -33,6 +33,7 @@ export function zoneOfCommand(c, sub) {
 /** Zone for a button or select menu by custom id; null for interactions that live where an admin posted them. */
 export function zoneOfComponent(id) {
   if (id.startsWith('ticket:')) return 'support';
+  if (id.startsWith('build:')) return 'public';
   return null; // lang:, gw:, sug:, self: panels are posted by admins in channels of their choice
 }
 

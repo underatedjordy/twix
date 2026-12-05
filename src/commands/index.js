@@ -3,9 +3,10 @@ import members from './members.js';
 import ranks from './ranks.js';
 import giveaway from './giveaway.js';
 import brawl from './brawl.js';
+import build from './build.js';
 import community from './community.js';
 
-export const list = [...moderation, ...members, ...ranks, ...giveaway, ...community, ...brawl];
+export const list = [...moderation, ...members, ...ranks, ...giveaway, ...community, ...brawl, ...build];
 
 /** Every command is registered under its English name and an Arabic alias that runs the same handler. */
 export const commands = new Map();

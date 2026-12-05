@@ -12,14 +12,14 @@ import { openTicket, closeTicket, ticketMember } from '../services/tickets.js';
 const HELP = {
   en: [
     ['👤 Members', '`/profile` `/userinfo` `/serverinfo` `/rank view|set` `/leaderboard`'],
-    ['🎮 Brawl Stars', '`/player` `/stats` `/brawlers` `/battlelog` `/club` `/clubmembers` `/tiktok` `/youtube` `/socials`'],
+    ['🎮 Brawl Stars', '`/player` `/stats` `/brawlers` `/battlelog` `/club` `/clubmembers` `/build` `/tiktok` `/youtube` `/socials`'],
     ['🎫 Community', '`/suggest` `/ticket open|close` `/faq list|ask` `/language`'],
     ['🛡️ Moderation (Chat Staff)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
     ['⚙️ Management (Owner / Twix)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole`'],
   ],
   ar: [
     ['👤 الأعضاء', '`/profile` `/userinfo` `/serverinfo` `/rank view|set` `/leaderboard`'],
-    ['🎮 Brawl Stars', '`/player` `/stats` `/brawlers` `/battlelog` `/club` `/clubmembers` `/tiktok` `/youtube` `/socials`'],
+    ['🎮 Brawl Stars', '`/player` `/stats` `/brawlers` `/battlelog` `/club` `/clubmembers` `/build` `/tiktok` `/youtube` `/socials`'],
     ['🎫 المجتمع', '`/suggest` `/ticket open|close` `/faq list|ask` `/language`'],
     ['🛡️ الإشراف (Chat Staff)', '`/warn` `/warnings` `/clearwarnings` `/timeout` `/untimeout` `/kick` `/ban` `/unban`'],
     ['⚙️ الإدارة (Owner / Twix)', '`/setup` `/settings` `/giveaway` `/role` `/rank assign|remove` `/levelrole`'],
