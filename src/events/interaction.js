@@ -4,6 +4,7 @@ import { t } from '../lib/i18n.js';
 import { getUserLang, setUserLang, languagePrompt } from '../lib/userlang.js';
 import { failure, success, logEmbed } from '../lib/embeds.js';
 import { hasAccess } from '../lib/access.js';
+import { checkZone, zoneOfCommand, zoneOfComponent } from '../lib/channels.js';
 import { sendLog } from '../services/logger.js';
 import { handleEnter } from '../services/giveaways.js';
 import { openTicket, closeTicket } from '../services/tickets.js';
@@ -38,6 +39,16 @@ async function safeReply(i, text) {
     if (i.deferred || i.replied) await i.followUp(payload);
     else await i.reply(payload);
   } catch { /* interaction expired */ }
+}
+
+/** Backend channel gate. Returns true when the interaction was refused (and answered). */
+async function blockedByChannel(i, zone) {
+  const r = await checkZone(i, zone);
+  if (r.ok) return false;
+  const text = i.tr('wrongChannel', { channels: r.channels.slice(0, 5).map((id) => `<#${id}>`).join(' ') });
+  if (i.isAutocomplete()) await i.respond([]);
+  else await i.reply({ embeds: [failure(text)], ephemeral: true });
+  return true;
 }
 
 async function handleSelect(i) {
@@ -85,7 +96,9 @@ export function register(client) {
       }
       if (i.isAutocomplete()) {
         const c = commands.get(i.commandName);
-        return c?.autocomplete?.(i);
+        if (!c) return;
+        if (await blockedByChannel(i, zoneOfCommand(c, i.options.getSubcommand(false)))) return;
+        return c.autocomplete?.(i);
       }
       if (i.isChatInputCommand()) {
         const c = commands.get(i.commandName);
@@ -95,10 +108,12 @@ export function register(client) {
         if (tier && !(await hasAccess(i.member, tier))) {
           return i.reply({ embeds: [failure(i.tr('noPerm'))], ephemeral: true });
         }
+        if (await blockedByChannel(i, zoneOfCommand(c, sub))) return;
         sendLog(i.guild, 'general', logEmbed('⌨️ Command used', `${i.user} used \`/${i.commandName}${sub ? ` ${sub}` : ''}\` in ${i.channel}`));
         return await c.execute(i);
       }
       if (i.isButton() || i.isStringSelectMenu()) {
+        if (await blockedByChannel(i, zoneOfComponent(i.customId))) return;
         return await handleComponent(i);
       }
     } catch (e) {

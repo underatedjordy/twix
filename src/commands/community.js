@@ -5,6 +5,7 @@ import { q } from '../lib/db.js';
 import { getSettings, updateSettings } from '../lib/settings.js';
 import { languagePrompt } from '../lib/userlang.js';
 import { ROLE_KEYS } from '../lib/access.js';
+import { ZONES, zoneChannels } from '../lib/channels.js';
 import { openTicket, closeTicket, ticketMember } from '../services/tickets.js';
 
 const HELP = {
@@ -75,6 +76,7 @@ export async function ticketPanel(i, channel) {
 }
 
 const ticket = {
+  zone: 'support',
   data: cmd('ticket', 'Support tickets', ['تذكرة', 'تذاكر الدعم'])
     .addSubcommand((s) => s.setName('open').setDescription('Open a support ticket')
       .addStringOption((o) => o.setName('topic').setDescription('What do you need help with?').setMaxLength(200)))
@@ -152,6 +154,12 @@ const settings = {
     .addSubcommand((s) => s.setName('role').setDescription('Set which Discord role holds an access level')
       .addStringOption((o) => o.setName('level').setDescription('Access level').setRequired(true).addChoices(...Object.entries(ROLE_KEYS).map(([value, v]) => ({ name: v.label, value }))))
       .addRoleOption((o) => o.setName('role').setDescription('Discord role').setRequired(true)))
+    .addSubcommand((s) => s.setName('zone').setDescription('Set which channels may run a group of commands')
+      .addStringOption((o) => o.setName('zone').setDescription('Command group').setRequired(true).addChoices(...Object.entries(ZONES).map(([value, v]) => ({ name: v.label, value }))))
+      .addStringOption((o) => o.setName('action').setDescription('What to do').setRequired(true).addChoices({ name: 'Add channel', value: 'add' }, { name: 'Remove channel', value: 'remove' }, { name: 'Reset to default names', value: 'clear' }))
+      .addChannelOption((o) => o.setName('channel').setDescription('Channel (for add / remove)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)))
+    .addSubcommand((s) => s.setName('restrictions').setDescription('Turn channel restrictions on or off')
+      .addBooleanOption((o) => o.setName('enabled').setDescription('Enforce channel restrictions').setRequired(true)))
     .addSubcommand((s) => s.setName('language').setDescription('Bot language').addStringOption((o) => o.setName('lang').setDescription('Language').setRequired(true).addChoices(
       { name: 'Auto (user locale) / تلقائي', value: 'auto' }, { name: 'English', value: 'en' }, { name: 'العربية', value: 'ar' }, { name: 'Both / الاثنان', value: 'both' })))
     .addSubcommand((s) => s.setName('xp').setDescription('Leveling XP settings')
@@ -175,6 +183,10 @@ const settings = {
       const e = info('⚙️ TWIX Settings', null).addFields(
         { name: 'Language', value: s.lang, inline: true },
         { name: 'Access roles', value: Object.entries(ROLE_KEYS).map(([k, v]) => `${v.label}: ${s.roles[k] ? `<@&${s.roles[k]}>` : `by name "${v.label}"`}`).join('\n') },
+        { name: `Channel restrictions: ${s.channelRestrictions === false ? 'off' : 'on'}`, value: Object.entries(ZONES).map(([k, v]) => {
+          const ids = zoneChannels(i.guild, s, k);
+          return `${v.label}: ${ids.length ? ids.map((id) => `<#${id}>`).join(' ') : 'not enforced (no channel found)'}`;
+        }).join('\n') },
         { name: 'Channels', value: CHANNEL_KEYS.map((c) => `${c.name}: ${ch(c.value)}`).join('\n') },
         { name: 'XP', value: `${s.xp.enabled ? 'on' : 'off'} • ${s.xp.min}-${s.xp.max} • ${s.xp.cooldown}s`, inline: true },
         { name: 'Spam', value: `${s.spam.enabled ? 'on' : 'off'} • ${s.spam.repeats} repeats • ${s.spam.mentions} mentions • ${s.spam.timeoutMin}m`, inline: true },
@@ -184,6 +196,15 @@ const settings = {
     if (sub === 'channel') {
       const ch = i.options.getChannel('channel');
       await updateSettings(i.guildId, { channels: { [i.options.getString('type')]: ch?.id ?? null } });
+      return done();
+    }
+    if (sub === 'restrictions') { await updateSettings(i.guildId, { channelRestrictions: i.options.getBoolean('enabled') }); return done(); }
+    if (sub === 'zone') {
+      const zone = i.options.getString('zone'); const action = i.options.getString('action'); const ch = i.options.getChannel('channel');
+      const cur = (await getSettings(i.guildId)).channelZones[zone] || [];
+      if (action !== 'clear' && !ch) return i.reply({ embeds: [failure(i.tr('zoneNoChannel'))], ephemeral: true });
+      const next = action === 'clear' ? [] : action === 'add' ? [...new Set([...cur, ch.id])] : cur.filter((id) => id !== ch.id);
+      await updateSettings(i.guildId, { channelZones: { [zone]: next } });
       return done();
     }
     if (sub === 'role') { await updateSettings(i.guildId, { roles: { [i.options.getString('level')]: i.options.getRole('role').id } }); return done(); }
